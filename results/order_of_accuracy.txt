@@ -1,0 +1,112 @@
+
+Upwind (C = 0.5)
+          dx    L2 error  local p
+     0.05000   2.763e-01         
+     0.02500   1.548e-01    0.836
+     0.01250   8.209e-02    0.915
+     0.00625   4.230e-02    0.956
+     0.00313   2.148e-02    0.978
+     0.00156   1.082e-02    0.989
+  fitted p (3 finest grids) = 0.983
+
+Lax-Wendroff (C = 0.5)
+          dx    L2 error  local p
+     0.05000   5.427e-02         
+     0.02500   1.368e-02    1.988
+     0.01250   3.424e-03    1.998
+     0.00625   8.564e-04    2.000
+     0.00313   2.141e-04    2.000
+     0.00156   5.353e-05    2.000
+  fitted p (3 finest grids) = 2.000
+
+FTCS (d = 0.4)
+          dx    L2 error  local p
+     0.10000   3.036e-03         
+     0.05000   7.513e-04    2.015
+     0.02500   1.873e-04    2.004
+     0.01250   4.681e-05    2.001
+     0.00625   1.170e-05    2.000
+  fitted p (3 finest grids) = 2.001
+
+Backward Euler (dt = 0.1 dx)
+          dx    L2 error  local p
+     0.10000   1.437e-02         
+     0.05000   6.810e-03    1.077
+     0.02500   3.308e-03    1.042
+     0.01250   1.629e-03    1.022
+     0.00625   8.085e-04    1.011
+     0.00313   4.027e-04    1.006
+  fitted p (3 finest grids) = 1.008
+
+Crank-Nicolson (dt = 0.1 dx)
+          dx    L2 error  local p
+     0.10000   1.933e-03         
+     0.05000   4.823e-04    2.003
+     0.02500   1.205e-04    2.001
+     0.01250   3.013e-05    2.000
+     0.00625   7.532e-06    2.000
+     0.00313   1.883e-06    2.000
+  fitted p (3 finest grids) = 2.000
+
+FTCS, d = 1/6 (error terms cancel)
+          dx    L2 error  local p
+     0.10000   4.734e-06         
+     0.05000   2.939e-07    4.010
+     0.02500   1.834e-08    4.002
+     0.01250   1.146e-09    4.001
+  fitted p (3 finest grids) = 4.001
+
+Lax-Wendroff, square wave (not smooth)
+          dx    L2 error  local p
+     0.05000   2.420e-01         
+     0.02500   1.920e-01    0.334
+     0.01250   1.552e-01    0.307
+     0.00625   1.255e-01    0.306
+     0.00313   1.013e-01    0.309
+     0.00156   8.165e-02    0.311
+  fitted p (3 finest grids) = 0.310
+
+Upwind, square wave (not smooth)
+          dx    L2 error  local p
+     0.05000   2.775e-01         
+     0.02500   2.281e-01    0.282
+     0.01250   1.919e-01    0.249
+     0.00625   1.615e-01    0.249
+     0.00313   1.359e-01    0.249
+     0.00156   1.143e-01    0.250
+  fitted p (3 finest grids) = 0.250
+
+Crank-Nicolson, hat, dt = 0.1 dx
+          dx    L2 error  local p
+     0.10000   9.995e-05         
+     0.05000   2.391e-05    2.064
+     0.02500   5.917e-06    2.015
+     0.01250   1.486e-06    1.994
+     0.00625   3.927e-07    1.919
+     0.00313   1.339e-07    1.553
+     0.00156   7.256e-08    0.884
+  fitted p (3 finest grids) = 1.218
+
+Crank-Nicolson + Rannacher start, hat
+          dx    L2 error  local p
+     0.10000   3.985e-04         
+     0.05000   1.020e-04    1.966
+     0.02500   2.564e-05    1.992
+     0.01250   6.420e-06    1.998
+     0.00625   1.605e-06    1.999
+     0.00313   4.014e-07    2.000
+     0.00156   1.004e-07    2.000
+  fitted p (3 finest grids) = 2.000
+
+Summary
+  case                                          theory observed
+  Upwind (C = 0.5)                                   1     0.98
+  Lax-Wendroff (C = 0.5)                             2     2.00
+  FTCS (d = 0.4)                                     2     2.00
+  Backward Euler (dt = 0.1 dx)                       1     1.01
+  Crank-Nicolson (dt = 0.1 dx)                       2     2.00
+  FTCS, d = 1/6 (error terms cancel)                 2     4.00
+  Lax-Wendroff, square wave (not smooth)             2     0.31
+  Upwind, square wave (not smooth)                   1     0.25
+  Crank-Nicolson, hat, dt = 0.1 dx                   2     1.22
+  Crank-Nicolson + Rannacher start, hat              2     2.00
