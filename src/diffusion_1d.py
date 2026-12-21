@@ -68,6 +68,28 @@ def crank_nicolson_step(u, d):
     return u_new
     
 
+def solve_cn_rannacher(u0, d, n_steps, n_be=4):
+    """Crank-Nicolson with Rannacher start-up.
+
+    The first two CN steps are replaced by n_be backward Euler steps of
+    size 2*dt/n_be (default: 4 half steps). BE is L-stable, so it wipes
+    out the grid-scale content of non-smooth initial data, which CN
+    alone would carry along almost undamped when d is large (amplification
+    -> -1). The rest of the run is plain CN, so the scheme stays second
+    order, now also for rough data such as a top hat.
+
+    u0      : initial condition (not modified)
+    d       : diffusion number alpha*dt/dx**2 of the CN steps
+    n_steps : total number of CN-sized steps (n_steps >= 2)
+    """
+    u = u0.copy()
+    for _ in range(n_be):
+        u = backward_euler_step(u, 2 * d / n_be)
+    for _ in range(n_steps - 2):
+        u = crank_nicolson_step(u, d)
+    return u
+
+
 def solve(step, u0, d, n_steps):
     """Advance an initial condition n_steps times with a given step function.
 
