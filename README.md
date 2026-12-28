@@ -1,6 +1,6 @@
 # CFD Fundamentals: 1D Finite-Difference Solvers
 
-Explicit and implicit finite-difference solvers for the 1D linear advection and heat equations, written from scratch in Python/NumPy. Each solver is verified against exact or reference solutions, and its stability limits are tested by experiment rather than only derived on paper.
+Explicit and implicit finite-difference solvers for the 1D linear advection, heat and steady convection–diffusion equations, written from scratch in Python/NumPy. Each solver is verified against exact or reference solutions, and its stability limits are tested by experiment rather than only derived on paper.
 
 ![Observed order of accuracy for every scheme](results/order_of_accuracy.png)
 
@@ -14,6 +14,7 @@ Explicit and implicit finite-difference solvers for the 1D linear advection and 
 |---|---|---|
 | Linear advection `u_t + c u_x = 0` (periodic) | First-order upwind, central (FTCS), Lax–Wendroff | CFL limit, numerical diffusion vs dispersion, measured numerical viscosity |
 | Heat equation `u_t = α u_xx` (Dirichlet) | Explicit FTCS, backward Euler, Crank–Nicolson | Stability limit d ≤ 0.5, implicit unconditional stability, accuracy vs time step |
+| Steady convection–diffusion `a φ' = α φ''`, φ(0) = 0, φ(1) = 1 | Central, first-order upwind, hybrid (Spalding) | Cell Péclet number, onset of wiggles at Pe = 2, accuracy cost of upwinding |
 
 The implicit schemes solve a tridiagonal system at every step with a hand-written **Thomas algorithm** (O(n)), verified against `numpy.linalg.solve`.
 
@@ -43,7 +44,30 @@ The bold rows are where observed and theoretical order disagree, and each has a 
 - **Discontinuities cap the order for every scheme.** In the L2 norm, first-order upwind drops to 1/4 and Lax–Wendroff to 1/3. The theoretical order assumes a smooth solution; at a jump the Taylor expansion behind it does not exist.
 - **Crank–Nicolson on rough data loses its order once d is large.** With Δt ∝ Δx the diffusion number grows as the grid is refined (d = 64 on the finest grid). CN's amplification factor for grid-scale modes tends to −1, so the high-frequency content of the top hat is never damped and the error stalls. Starting with four backward-Euler half-steps (Rannacher start-up) removes those modes and restores second order.
 
-A regression test (`tests/test_order.py`) re-measures the order of the five main schemes and fails if any drifts by more than 0.1.
+A regression test (`tests/test_order.py`) re-measures the order of the five main schemes and the three convection–diffusion schemes, and fails if any drifts by more than 0.1.
+
+**Cell Péclet number** (`scripts/peclet_study.py`, `scripts/advdiff_order.py`; tables in `results/peclet_study.txt`, `results/advdiff_order.txt`)
+
+![Oscillation onset vs cell Péclet number](results/peclet_onset.png)
+
+*Steady convection–diffusion on N = 20 intervals, cell Péclet number Pe = aΔx/α swept from 0.2 to 10. Central differencing is monotone up to Pe = 1.98 and oscillates from Pe = 2.02, with a wiggle at every other node. Its undershoot matches the closed-form difference solution φᵢ = (rⁱ − 1)/(rᴺ − 1), r = (1 + Pe/2)/(1 − Pe/2), to 3 × 10⁻¹⁶. Upwind and hybrid never leave [0, 1].*
+
+- The threshold is exactly Pe = 2. Above it r < 0 and the east coefficient a_E = D(1 − Pe/2) is negative, so a node is no longer a weighted average of its neighbours.
+- Undershoot of central at N = 20: −0.024 at Pe = 2.1, −0.33 at Pe = 4, −0.67 at Pe = 10.
+- The Thomas solver agrees with `numpy.linalg.solve` to 6 × 10⁻¹⁶ even where the central matrix is no longer diagonally dominant.
+
+![Scheme comparison across Pe](results/peclet_schemes.png)
+
+| Scheme, Pe_L = 50 | Theory | Observed (L2, Pe ≤ 1 grids) | Observed (L∞) |
+|---|---|---|---|
+| Central | 2 | 2.01 | 2.00 |
+| First-order upwind | 1 | 0.96 (local order 0.99 at Pe = 0.02) | 0.94 |
+| Hybrid | 2 | 2.01 | 2.00 |
+
+![Observed order for convection-diffusion schemes](results/advdiff_order.png)
+
+- **What upwind costs.** At equal grid, upwind's L2 error is 8× central's at Pe = 0.63 and 305× at Pe = 0.02. The gap doubles with every refinement because the orders differ by one. Upwind approaches order 1 only slowly (local order 0.80 → 0.99), because its numerical diffusion aΔx/2 is not small next to α until Pe ≪ 1.
+- **Hybrid is central wherever Pe ≤ 2**, so its fine-grid error and order are identical to central's. On coarse grids it switches off diffusion and gives φ = 0 up to the last interior node. Its nodal error there is small (2 × 10⁻³ at Pe = 5) only because the exact solution is ≈ e^(−Pe) at those nodes; the whole boundary layer falls between two nodes. That error is not convergent: going from N = 10 to N = 20 the error *grows* (local order −3.1).
 
 
 **Advection**
@@ -78,6 +102,7 @@ cfd-fundamentals/
 ├── src/                     # reusable solver code
 │   ├── advection_1d.py      # upwind, central, Lax–Wendroff; test profiles; exact solution
 │   ├── diffusion_1d.py      # FTCS, backward Euler, Crank–Nicolson steps; solve(); Rannacher start-up
+│   ├── advection_diffusion_1d.py  # steady convection–diffusion: central, upwind, hybrid; exact solution
 │   ├── convergence.py       # error norms, local and fitted observed order
 │   └── linalg.py            # Thomas algorithm (tridiagonal solver)
 ├── scripts/                 # one script per experiment, each writes a figure to results/
@@ -120,10 +145,12 @@ python -m tests.test_order
 | `heat_ftcs_stability` | FTCS vs exact solution; d = 0.49 vs 0.51 | `results/heat_runA.png`, `results/heat_runB.png` |
 | `order_of_accuracy` | Grid-refinement study for every scheme, plus the cases where observed ≠ theoretical order | `results/order_of_accuracy.png`, `results/order_hunt.png`, `results/order_of_accuracy.txt` |
 | `implicit_stability` | FTCS / backward Euler / Crank–Nicolson accuracy and stability up to d = 50 | `results/implicit_runB.png` |
+| `peclet_study` | Steady convection–diffusion: oscillation onset of central at cell Pe = 2; central vs upwind vs hybrid profiles and errors | `results/peclet_onset.png`, `results/peclet_schemes.png`, `results/peclet_study.txt` |
+| `advdiff_order` | Observed order of central, upwind and hybrid at Pe_L = 50, N = 10 to 2560 | `results/advdiff_order.png`, `results/advdiff_order.txt` |
 
 ---
 
 ## Next
 
-- Advection–diffusion and the cell Péclet number
+- The Blasius boundary-layer profile
 - Verification toolkit: method of manufactured solutions, Richardson extrapolation
