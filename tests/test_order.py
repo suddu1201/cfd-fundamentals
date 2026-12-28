@@ -10,7 +10,9 @@ Run from the repo root:  python -m tests.test_order
 from src.advection_1d import upwind_advection, lax_wendroff_advection
 from src.diffusion_1d import ftcs_step, backward_euler_step, crank_nicolson_step
 from src.convergence import fitted_order
+from src.advection_diffusion_1d import A_central, A_upwind, A_hybrid
 from scripts.order_of_accuracy import advection_error, diffusion_error
+from scripts.advdiff_order import advdiff_error
 
 cases = [
     ("upwind", lambda n: advection_error(upwind_advection, n), [80, 160, 320], 1),
@@ -18,6 +20,11 @@ cases = [
     ("ftcs", lambda m: diffusion_error(ftcs_step, m, d=0.4), [20, 40, 80], 2),
     ("backward_euler", lambda m: diffusion_error(backward_euler_step, m, r=0.1), [40, 80, 160], 1),
     ("crank_nicolson", lambda m: diffusion_error(crank_nicolson_step, m, r=0.1), [20, 40, 80], 2),
+    # steady convection-diffusion, Pe_L = 50; grids with cell Pe <= 0.3.
+    # Upwind approaches order 1 slowly (0.90 at Pe = 0.3), so it uses finer grids.
+    ("advdiff_central", lambda n: advdiff_error(A_central, n), [160, 320, 640], 2),
+    ("advdiff_upwind", lambda n: advdiff_error(A_upwind, n), [640, 1280, 2560], 1),
+    ("advdiff_hybrid", lambda n: advdiff_error(A_hybrid, n), [160, 320, 640], 2),
 ]
 
 failed = 0
