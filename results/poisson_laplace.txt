@@ -1,0 +1,15 @@
+Laplace, mixed boundaries, 48 x 32 cells, stop at relative residual 1e-8
+  method        n_iter   min u   max u |u-direct|  |u-exact|     rate   theory
+  Jacobi          5492  0.0000  1.0000   2.33e-07   9.98e-06  0.99732  0.99732
+                change per iteration first < 1e-4 at iteration 1020, where the iteration error is still 3.7e-02
+  Gauss-Seidel    2754  0.0000  1.0000   2.25e-07   9.99e-06  0.99466  0.99466
+                change per iteration first < 1e-4 at iteration 642, where the iteration error is still 1.9e-02
+
+Discretisation error of the stencil (direct solve, no iterations)
+    ny   L2 error  local p
+     8  1.052e-04 
+    16  2.585e-05    2.025
+    32  6.401e-06    2.014
+    64  1.592e-06    2.007
+   128  3.971e-07    2.004
+  fitted p (3 finest) = 2.005  (theory 2)
