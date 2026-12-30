@@ -1,0 +1,48 @@
+Shooting: eta_max = 12, n_steps = 1200, RK4 step = 0.01
+  shot            guess s  miss at eta_max
+     0   0.10000000000000       -5.507e-01
+     1   1.00000000000000       +1.085e+00
+     2   0.40293709299386       +1.377e-01
+     3   0.31620721375316       -3.208e-02
+     4   0.33259811369112       +1.085e-03
+     5   0.33206169484925       +8.751e-06
+     6   0.33205733503368       -2.374e-09
+     7   0.33205733621620       +4.663e-15
+  min/max f' = 0.000000 / 1.000000, min/max f'' = 7.881e-13 / 0.332057
+
+  f''(0)                 = 0.332057336216   (literature 0.332057336215)
+  delta_99               = 4.909990 * sqrt(nu x / U)
+  displacement thickness = 1.720788 * sqrt(nu x / U)
+  momentum thickness     = 0.664115 * sqrt(nu x / U)
+  shape factor H         = 2.5911
+  Cf * sqrt(Re_x) = 2 f''(0) = 0.664115
+
+Checks
+  |f''(0) - literature|          = 1.0e-12
+  |f''(0) - solve_bvp|           = 9.1e-13
+  max |f' - f'_bvp| over profile = 5.3e-12
+  |f''(0) - Topfer scaling|      = 3.0e-12
+  |theta - 2 f''(0)|             = 1.1e-11
+  |disp - (eta_max - f(eta_max))| = 2.7e-11
+
+Effect of the numerical infinity (RK4 step 0.01)
+  eta_max n_steps        f_pp(0)      error
+        3     300   0.4045497106   7.25e-02
+        4     400   0.3527462535   2.07e-02
+        5     500   0.3361523439   4.10e-03
+        6     600   0.3325659312   5.09e-04
+        7     700   0.3320963579   3.90e-05
+        8     800   0.3320591917   1.86e-06
+        9     900   0.3320573908   5.46e-08
+       10    1000   0.3320573372   9.89e-10
+       11    1100   0.3320573362   1.19e-11
+       12    1200   0.3320573362   1.00e-12
+
+Effect of the RK4 step (eta_max = 12)
+  n_steps     step error f_pp(0)  local p
+       24  0.50000     3.073e-06 
+       48  0.25000     2.762e-07    3.476
+       96  0.12500     1.997e-08    3.790
+      192  0.06250     1.334e-09    3.904
+      384  0.03125     8.614e-11    3.953
+  fitted p (3 finest) = 3.929  (theory 4)
