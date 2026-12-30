@@ -17,7 +17,7 @@ Finite-difference solvers for the 1D linear advection, heat and steady convectio
 | Steady convection–diffusion `a φ' = α φ''`, φ(0) = 0, φ(1) = 1 | Central, first-order upwind, hybrid (Spalding) | Cell Péclet number, onset of wiggles at Pe = 2, accuracy cost of upwinding |
 | Blasius boundary layer `f''' + ½ f f'' = 0` | RK4 shooting with secant iteration | Wall shear, boundary-layer thicknesses, choice of numerical infinity |
 | Viscous Burgers `u_t + u u_x = ν u_xx` | Conservative finite volume: Godunov, MUSCL (van Leer) with SSP-RK2 | Shock formation, shock thickness, Rankine–Hugoniot speed, why conservation form matters |
-| 2D Poisson / Laplace `u_xx + u_yy = f` (Dirichlet + Neumann) | 5-point stencil; Jacobi, Gauss–Seidel (row-by-row and red-black) | Convergence rate, which error modes survive, iteration vs discretisation error |
+| 2D Poisson / Laplace `u_xx + u_yy = f` (Dirichlet + Neumann) | 5-point stencil; Jacobi, Gauss–Seidel (row-by-row and red-black), SOR | Convergence rate, optimal ω, iteration count vs grid size, which error modes survive, iteration vs discretisation error |
 
 The implicit schemes solve a tridiagonal system at every step with a hand-written **Thomas algorithm** (O(n)), verified against `numpy.linalg.solve`.
 
@@ -122,7 +122,24 @@ A regression test (`tests/test_order.py`) re-measures the order of every scheme 
 - Heated plate with one insulated side (48 × 32 cells): Jacobi needs 5492 iterations and Gauss–Seidel 2754 for a 10⁻⁸ residual reduction. Measured factors 0.99732 and 0.99466 equal the theoretical ρ_J and ρ_J².
 - **Small changes per iteration do not mean converged.** Jacobi's change per iteration first drops below 10⁻⁴ while the iteration error is still 3.7 × 10⁻², about 370 times larger.
 - The stencil with ghost-node Neumann boundaries is second order (observed 2.01). Iterating below the discretisation error (10⁻⁵ here) gains nothing.
-- `tests/test_poisson.py` checks all three sweeps against a sparse direct solve for all 15 Dirichlet/Neumann combinations.
+- `tests/test_poisson.py` checks every sweep against a sparse direct solve for all 15 Dirichlet/Neumann combinations.
+
+**SOR and iteration scaling** (`scripts/poisson_sor.py`, table in `results/poisson_sor.txt`)
+
+![Optimal omega and iteration scaling](results/poisson_sor.png)
+
+- **Optimal ω matches theory.** Minimising the spectral radius of the actual SOR iteration matrix at N = 16 gives ω = 1.67351; Young's formula 2/(1 + √(1 − ρ_J²)) gives 1.67351.
+- Counting iterations to a finite tolerance favours a slightly larger ω (1.8322 against 1.8215 at N = 32). The spectral radius only describes the limit of many iterations, and exactly at the optimum the slowest error decays like kρᵏ rather than ρᵏ. The optimum is lopsided: ω too small costs far more than ω too large by the same amount.
+
+| N | Jacobi | Gauss–Seidel | SOR at theoretical ω |
+|---|---|---|---|
+| 32 | 2825 | 1449 | 100 |
+| 64 | 11302 | 5795 | 208 |
+| 128 | 45193 | 23172 | 430 |
+| Scaling | N^2.00 | N^2.00 | N^1.05 |
+
+- **Why N².** The slowest mode shrinks by cos(π/N) ≈ 1 − π²/(2N²) per iteration, so the count grows like N². With N² unknowns the total work is about N⁴ for Jacobi and Gauss–Seidel and N³ for SOR.
+- **Why this motivates multigrid.** Gauss–Seidel removes error that is rough *on its grid* in a few sweeps, but smooth error barely moves. "Smooth" is relative to the grid, though: a mode with 4 half-waves needs about 238 sweeps for a 10× reduction at N = 128, 59 at N = 64, 15 at N = 32 and 3 at N = 16. So smooth on the fine grid, pass the remaining error to a coarser grid where it looks rough and sweeps are cheap, and repeat. Each scale is removed on the grid where that is easy, the number of cycles no longer depends on N, and total work is proportional to the number of unknowns.
 
 **Advection**
 - Upwind is exact at C = 1. Its numerical diffusion D = (cΔx/2)(1 − C) was measured from the variance growth of a Gaussian and matches the analytical value.
@@ -159,7 +176,7 @@ cfd-fundamentals/
 │   ├── advection_diffusion_1d.py  # steady convection–diffusion: central, upwind, hybrid; exact solution
 │   ├── blasius.py           # Blasius boundary layer: RK4 shooting, thicknesses
 │   ├── burgers_1d.py        # viscous Burgers: Godunov, MUSCL; Cole–Hopf and travelling-shock solutions
-│   ├── poisson_2d.py        # 2D Poisson: 5-point stencil, Dirichlet/Neumann, Jacobi, Gauss–Seidel
+│   ├── poisson_2d.py        # 2D Poisson: 5-point stencil, Dirichlet/Neumann, Jacobi, Gauss–Seidel, SOR
 │   ├── convergence.py       # error norms, local and fitted observed order
 │   └── linalg.py            # Thomas algorithm (tridiagonal solver)
 ├── scripts/                 # one script per experiment, each writes a figure to results/
@@ -213,10 +230,10 @@ python -m tests.test_poisson
 | `burgers_order` | Observed order of Godunov and MUSCL on a viscous shock | `results/burgers_order.png`, `results/burgers_order.txt` |
 | `poisson_laplace` | Laplace with Dirichlet + Neumann sides: iteration vs discretisation error, order of the stencil | `results/poisson_laplace.png`, `results/poisson_laplace.txt` |
 | `poisson_error_modes` | Error field over iterations; cost of removing each error mode | `results/poisson_error_fields.png`, `results/poisson_error_modes.png`, `results/poisson_error_modes.txt` |
+| `poisson_sor` | Optimal SOR ω vs theory; iterations vs N for Jacobi, Gauss–Seidel and SOR | `results/poisson_sor.png`, `results/poisson_sor.txt` |
 
 ---
 
 ## Next
 
-- SOR for the 2D Poisson equation
 - Verification toolkit: method of manufactured solutions, Richardson extrapolation
