@@ -1,6 +1,6 @@
 # CFD Fundamentals: Solvers from Scratch
 
-Finite-difference solvers for the 1D linear advection, heat and steady convection–diffusion equations, the Blasius boundary layer and Burgers' equation, written from scratch in Python/NumPy. Each solver is verified against exact or reference solutions, and its stability limits are tested by experiment rather than only derived on paper.
+Finite-difference solvers for the 1D linear advection, heat and steady convection–diffusion equations, the Blasius boundary layer, Burgers' equation and the 2D Poisson equation, written from scratch in Python/NumPy. Each solver is verified against exact or reference solutions, and its stability limits are tested by experiment rather than only derived on paper.
 
 ![Observed order of accuracy for every scheme](results/order_of_accuracy.png)
 
@@ -17,6 +17,7 @@ Finite-difference solvers for the 1D linear advection, heat and steady convectio
 | Steady convection–diffusion `a φ' = α φ''`, φ(0) = 0, φ(1) = 1 | Central, first-order upwind, hybrid (Spalding) | Cell Péclet number, onset of wiggles at Pe = 2, accuracy cost of upwinding |
 | Blasius boundary layer `f''' + ½ f f'' = 0` | RK4 shooting with secant iteration | Wall shear, boundary-layer thicknesses, choice of numerical infinity |
 | Viscous Burgers `u_t + u u_x = ν u_xx` | Conservative finite volume: Godunov, MUSCL (van Leer) with SSP-RK2 | Shock formation, shock thickness, Rankine–Hugoniot speed, why conservation form matters |
+| 2D Poisson / Laplace `u_xx + u_yy = f` (Dirichlet + Neumann) | 5-point stencil; Jacobi, Gauss–Seidel (row-by-row and red-black) | Convergence rate, which error modes survive, iteration vs discretisation error |
 
 The implicit schemes solve a tridiagonal system at every step with a hand-written **Thomas algorithm** (O(n)), verified against `numpy.linalg.solve`.
 
@@ -105,6 +106,24 @@ A regression test (`tests/test_order.py`) re-measures the order of every scheme 
 - **Why conservation form matters.** Upwinding `u u_x` directly gives a clean, monotone shock that moves at 0.557 instead of 0.700, a 20% error that does not shrink from N = 200 to 1600. With u_R = 0 that shock does not move at all.
 - Observed order on a resolved viscous shock: Godunov 0.97 (theory 1), MUSCL 2.05 (theory 2).
 
+**2D Poisson: Jacobi and Gauss–Seidel** (`scripts/poisson_laplace.py`, `scripts/poisson_error_modes.py`)
+
+![Error field over iterations](results/poisson_error_fields.png)
+
+*Error field on a 64 × 64 grid, starting from random noise. Gauss–Seidel removes everything rough within about 50 iterations; what is left is a smooth, domain-sized error that decays very slowly. Undamped Jacobi keeps that smooth error and also a checkerboard.*
+
+![Cost of each error mode](results/poisson_error_modes.png)
+
+- **Low-frequency error is the bottleneck.** Shrinking the smoothest mode by 10× takes 1911 Jacobi or 956 Gauss–Seidel iterations; the mode with p = 16 half-waves takes 7 or 6. The Jacobi counts follow the theoretical factor cos(pπ/N).
+- **Jacobi is not a smoother unless it is damped:** the checkerboard mode (p = 63) is exactly as slow as the smoothest one. Gauss–Seidel removes it in 3 iterations.
+
+![Laplace solution, error histories and order](results/poisson_laplace.png)
+
+- Heated plate with one insulated side (48 × 32 cells): Jacobi needs 5492 iterations and Gauss–Seidel 2754 for a 10⁻⁸ residual reduction. Measured factors 0.99732 and 0.99466 equal the theoretical ρ_J and ρ_J².
+- **Small changes per iteration do not mean converged.** Jacobi's change per iteration first drops below 10⁻⁴ while the iteration error is still 3.7 × 10⁻², about 370 times larger.
+- The stencil with ghost-node Neumann boundaries is second order (observed 2.01). Iterating below the discretisation error (10⁻⁵ here) gains nothing.
+- `tests/test_poisson.py` checks all three sweeps against a sparse direct solve for all 15 Dirichlet/Neumann combinations.
+
 **Advection**
 - Upwind is exact at C = 1. Its numerical diffusion D = (cΔx/2)(1 − C) was measured from the variance growth of a Gaussian and matches the analytical value.
 - Lax–Wendroff is second order but dispersive: the square wave develops over/undershoots (min < 0, max > 1). Upwind stays monotone.
@@ -140,10 +159,12 @@ cfd-fundamentals/
 │   ├── advection_diffusion_1d.py  # steady convection–diffusion: central, upwind, hybrid; exact solution
 │   ├── blasius.py           # Blasius boundary layer: RK4 shooting, thicknesses
 │   ├── burgers_1d.py        # viscous Burgers: Godunov, MUSCL; Cole–Hopf and travelling-shock solutions
+│   ├── poisson_2d.py        # 2D Poisson: 5-point stencil, Dirichlet/Neumann, Jacobi, Gauss–Seidel
 │   ├── convergence.py       # error norms, local and fitted observed order
 │   └── linalg.py            # Thomas algorithm (tridiagonal solver)
 ├── scripts/                 # one script per experiment, each writes a figure to results/
 ├── tests/
+│   ├── test_poisson.py      # iterative = direct solve, convergence rate = theory
 │   ├── test_thomas.py       # Thomas vs numpy.linalg.solve
 │   └── test_order.py        # every scheme still converges at its theoretical order
 ├── data/                    # reference solutions (Blasius profile)
@@ -171,6 +192,7 @@ Run everything from the repository root as a module, so the `src` imports resolv
 python -m scripts.implicit_stability
 python -m tests.test_thomas
 python -m tests.test_order
+python -m tests.test_poisson
 ```
 
 | Script | What it shows | Output |
@@ -189,10 +211,12 @@ python -m tests.test_order
 | `burgers_steepening` | Sine wave steepening into a shock vs Cole–Hopf; shock thickness vs viscosity | `results/burgers_steepening.png`, `results/burgers_viscosity.png`, `results/burgers_steepening.txt` |
 | `burgers_shock_speed` | Shock speed vs Rankine–Hugoniot; conservative vs non-conservative scheme | `results/burgers_shock_speed.png`, `results/burgers_shock_speed.txt` |
 | `burgers_order` | Observed order of Godunov and MUSCL on a viscous shock | `results/burgers_order.png`, `results/burgers_order.txt` |
+| `poisson_laplace` | Laplace with Dirichlet + Neumann sides: iteration vs discretisation error, order of the stencil | `results/poisson_laplace.png`, `results/poisson_laplace.txt` |
+| `poisson_error_modes` | Error field over iterations; cost of removing each error mode | `results/poisson_error_fields.png`, `results/poisson_error_modes.png`, `results/poisson_error_modes.txt` |
 
 ---
 
 ## Next
 
-- 2D Poisson equation: Jacobi, Gauss–Seidel, SOR
+- SOR for the 2D Poisson equation
 - Verification toolkit: method of manufactured solutions, Richardson extrapolation
