@@ -13,6 +13,7 @@ from src.convergence import fitted_order
 from src.advection_diffusion_1d import A_central, A_upwind, A_hybrid
 from scripts.order_of_accuracy import advection_error, diffusion_error
 from scripts.advdiff_order import advdiff_error
+from scripts.blasius_profile import wall_shear_error
 
 cases = [
     ("upwind", lambda n: advection_error(upwind_advection, n), [80, 160, 320], 1),
@@ -25,6 +26,8 @@ cases = [
     ("advdiff_central", lambda n: advdiff_error(A_central, n), [160, 320, 640], 2),
     ("advdiff_upwind", lambda n: advdiff_error(A_upwind, n), [640, 1280, 2560], 1),
     ("advdiff_hybrid", lambda n: advdiff_error(A_hybrid, n), [160, 320, 640], 2),
+    # Blasius shooting: error in f''(0) against the RK4 step
+    ("blasius_rk4", wall_shear_error, [96, 192, 384], 4),
 ]
 
 failed = 0
