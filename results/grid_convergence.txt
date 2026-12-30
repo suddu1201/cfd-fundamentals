@@ -1,0 +1,47 @@
+GCI = 1.25 |f1 - f0|, absolute. asym = 1 means asymptotic range (theoretical order).
+
+Manufactured 2D Poisson (cells in y)
+  quantity                                  grids      f fine      p   asym          f0      GCI true err   f0 err  band holds?
+  u at the centre                         8/16/32   1.7803775  1.982  0.988   1.7804287  6.4e-05  5.0e-05  6.7e-07  yes
+  u at the centre                        16/32/64   1.7804154  1.996  0.997   1.7804281  1.6e-05  1.3e-05  4.2e-08  yes
+  u at the centre                       32/64/128   1.7804249  1.999  0.999   1.7804280  3.9e-06  3.2e-06  2.6e-09  yes
+  integral of u                           8/16/32   2.1204353  2.005  1.003   2.1210133  7.2e-04  5.8e-04  2.0e-06  yes
+  integral of u                          16/32/64   2.1208704  2.001  1.001   2.1210152  1.8e-04  1.4e-04  1.3e-07  yes
+  integral of u                         32/64/128   2.1209791  2.000  1.000   2.1210153  4.5e-05  3.6e-05  7.9e-09  yes
+
+Manufactured 1D convection-diffusion, a = 1, alpha = 0.02
+  quantity                                  grids      f fine      p   asym          f0      GCI true err   f0 err  band holds?
+  central: phi(0.5)                    50/100/200   2.2475313  2.001  1.000   2.2474950  4.5e-05  3.6e-05  1.5e-08  yes
+  central: phi(0.5)                   100/200/400   2.2475041  2.000  1.000   2.2474950  1.1e-05  9.1e-06  9.1e-10  yes
+  central: integral of phi             50/100/200   1.9966796  2.000  1.000   1.9966642  1.9e-05  1.5e-05  1.2e-09  yes
+  central: integral of phi            100/200/400   1.9966680  2.000  1.000   1.9966642  4.8e-06  3.9e-06  7.2e-11  yes
+  upwind: phi(0.5)                     50/100/200   2.2425903  1.011  1.008   2.2474452  6.1e-03  4.9e-03  5.0e-05  yes
+  upwind: phi(0.5)                    100/200/400   2.2450459  1.006  1.004   2.2474823  3.0e-03  2.4e-03  1.3e-05  yes
+  upwind: integral of phi              50/100/200   1.9919535  0.991  0.994   1.9967032  5.9e-03  4.7e-03  3.9e-05  yes
+  upwind: integral of phi             100/200/400   1.9943064  0.996  0.997   1.9966739  3.0e-03  2.4e-03  9.7e-06  yes
+  hybrid: phi(0.5)                     50/100/200   2.2475313  2.001  1.000   2.2474950  4.5e-05  3.6e-05  1.5e-08  yes
+  hybrid: phi(0.5)                    100/200/400   2.2475041  2.000  1.000   2.2474950  1.1e-05  9.1e-06  9.1e-10  yes
+  hybrid: integral of phi              50/100/200   1.9966796  2.000  1.000   1.9966642  1.9e-05  1.5e-05  1.2e-09  yes
+  hybrid: integral of phi             100/200/400   1.9966680  2.000  1.000   1.9966642  4.8e-06  3.9e-06  7.2e-11  yes
+
+Square duct, u_xx + u_yy = -1: blind prediction, then the series solution
+  quantity                                  grids      f fine      p   asym          f0      GCI true err   f0 err  band holds?
+  centre velocity                        16/32/64   0.0736572  1.993  0.995   0.0736714  1.8e-05  1.4e-05  7.3e-08  yes
+  flow rate                              16/32/64   0.0351164  1.986  0.990   0.0351445  3.5e-05  2.8e-05  2.7e-07  yes
+  centre velocity: 0.0736714, fine grid 0.0736572 +/- 1.8e-05 (0.024%), series 0.0736714
+  flow rate: 0.0351445, fine grid 0.0351164 +/- 3.5e-05 (0.100%), series 0.0351443
+
+Boundary layer at Pe_L = 50 (no source), phi(0.9); cell Pe = 50/N
+  quantity                                  grids      f fine      p   asym          f0      GCI true err   f0 err  band holds?
+  central: phi(0.9)                      10/20/40   0.0028360    nan -11.599         nan      nan  3.9e-03      nan  no estimate
+  central: phi(0.9)                      20/40/80   0.0056674    nan -0.840         nan      nan  1.1e-03      nan  no estimate
+  central: phi(0.9)                     40/80/160   0.0064654  1.827  0.887   0.0067785  3.9e-04  2.7e-04  4.1e-05  yes
+  central: phi(0.9)                    80/160/320   0.0066695  1.967  0.977   0.0067397  8.8e-05  6.8e-05  1.7e-06  yes
+  upwind: phi(0.9)                       10/20/40   0.0390184  0.997  0.998  -0.0037911  5.4e-02  3.2e-02  1.1e-02  yes
+  upwind: phi(0.9)                       20/40/80   0.0205671  1.208  1.155   0.0064772  1.8e-02  1.4e-02  2.6e-04  yes
+  upwind: phi(0.9)                      40/80/160   0.0128947  1.266  1.202   0.0074335  6.8e-03  6.2e-03  7.0e-04  yes
+  upwind: phi(0.9)                     80/160/320   0.0096016  1.220  1.165   0.0071253  3.1e-03  2.9e-03  3.9e-04  yes
+  hybrid: phi(0.9)                       10/20/40   0.0028360    nan -0.000         nan      nan  3.9e-03      nan  no estimate
+  hybrid: phi(0.9)                       20/40/80   0.0056674  0.002  0.250   1.7379972  2.2e+00  1.1e-03  1.7e+00  yes
+  hybrid: phi(0.9)                      40/80/160   0.0064654  1.827  0.887   0.0067785  3.9e-04  2.7e-04  4.1e-05  yes
+  hybrid: phi(0.9)                     80/160/320   0.0066695  1.967  0.977   0.0067397  8.8e-05  6.8e-05  1.7e-06  yes
