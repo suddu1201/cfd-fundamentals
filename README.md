@@ -1,6 +1,6 @@
-# CFD Fundamentals: 1D Finite-Difference Solvers
+# CFD Fundamentals: Solvers from Scratch
 
-Explicit and implicit finite-difference solvers for the 1D linear advection, heat and steady convection–diffusion equations, written from scratch in Python/NumPy. Each solver is verified against exact or reference solutions, and its stability limits are tested by experiment rather than only derived on paper.
+Finite-difference solvers for the 1D linear advection, heat and steady convection–diffusion equations and the Blasius boundary layer, written from scratch in Python/NumPy. Each solver is verified against exact or reference solutions, and its stability limits are tested by experiment rather than only derived on paper.
 
 ![Observed order of accuracy for every scheme](results/order_of_accuracy.png)
 
@@ -15,6 +15,7 @@ Explicit and implicit finite-difference solvers for the 1D linear advection, hea
 | Linear advection `u_t + c u_x = 0` (periodic) | First-order upwind, central (FTCS), Lax–Wendroff | CFL limit, numerical diffusion vs dispersion, measured numerical viscosity |
 | Heat equation `u_t = α u_xx` (Dirichlet) | Explicit FTCS, backward Euler, Crank–Nicolson | Stability limit d ≤ 0.5, implicit unconditional stability, accuracy vs time step |
 | Steady convection–diffusion `a φ' = α φ''`, φ(0) = 0, φ(1) = 1 | Central, first-order upwind, hybrid (Spalding) | Cell Péclet number, onset of wiggles at Pe = 2, accuracy cost of upwinding |
+| Blasius boundary layer `f''' + ½ f f'' = 0` | RK4 shooting with secant iteration | Wall shear, boundary-layer thicknesses, choice of numerical infinity |
 
 The implicit schemes solve a tridiagonal system at every step with a hand-written **Thomas algorithm** (O(n)), verified against `numpy.linalg.solve`.
 
@@ -44,7 +45,7 @@ The bold rows are where observed and theoretical order disagree, and each has a 
 - **Discontinuities cap the order for every scheme.** In the L2 norm, first-order upwind drops to 1/4 and Lax–Wendroff to 1/3. The theoretical order assumes a smooth solution; at a jump the Taylor expansion behind it does not exist.
 - **Crank–Nicolson on rough data loses its order once d is large.** With Δt ∝ Δx the diffusion number grows as the grid is refined (d = 64 on the finest grid). CN's amplification factor for grid-scale modes tends to −1, so the high-frequency content of the top hat is never damped and the error stalls. Starting with four backward-Euler half-steps (Rannacher start-up) removes those modes and restores second order.
 
-A regression test (`tests/test_order.py`) re-measures the order of the five main schemes and the three convection–diffusion schemes, and fails if any drifts by more than 0.1.
+A regression test (`tests/test_order.py`) re-measures the order of every scheme and fails if any drifts by more than 0.1.
 
 **Cell Péclet number** (`scripts/peclet_study.py`, `scripts/advdiff_order.py`; tables in `results/peclet_study.txt`, `results/advdiff_order.txt`)
 
@@ -69,6 +70,23 @@ A regression test (`tests/test_order.py`) re-measures the order of the five main
 - **What upwind costs.** At equal grid, upwind's L2 error is 8× central's at Pe = 0.63 and 305× at Pe = 0.02. The gap doubles with every refinement because the orders differ by one. Upwind approaches order 1 only slowly (local order 0.80 → 0.99), because its numerical diffusion aΔx/2 is not small next to α until Pe ≪ 1.
 - **Hybrid is central wherever Pe ≤ 2**, so its fine-grid error and order are identical to central's. On coarse grids it switches off diffusion and gives φ = 0 up to the last interior node. Its nodal error there is small (2 × 10⁻³ at Pe = 5) only because the exact solution is ≈ e^(−Pe) at those nodes; the whole boundary layer falls between two nodes. That error is not convergent: going from N = 10 to N = 20 the error *grows* (local order −3.1).
 
+**Blasius boundary layer** (`scripts/blasius_profile.py`, table in `results/blasius.txt`)
+
+![Blasius profile, shooting iterations and convergence](results/blasius.png)
+
+*Laminar flat-plate boundary layer, solved by shooting on the unknown wall shear f''(0) (RK4, step 0.01, eta_max = 12). It converges in 8 shots from the starting guesses 0.1 and 1.0.*
+
+| Quantity (lengths in √(νx/U)) | Computed | Check |
+|---|---|---|
+| f''(0) | 0.332057336 | literature 0.332057336 (difference 1 × 10⁻¹²) |
+| δ₉₉ | 4.910 | |
+| Displacement thickness δ* | 1.7208 | equals η − f(η) as η → ∞, to 3 × 10⁻¹¹ |
+| Momentum thickness θ | 0.6641 | equals 2f''(0), to 1 × 10⁻¹¹ |
+| Shape factor H = δ*/θ | 2.591 | |
+
+- **Independent checks:** `scipy.solve_bvp` gives the same profile to 5 × 10⁻¹², and Töpfer's scaling argument (one integration, no iteration) gives the same f''(0) to 3 × 10⁻¹².
+- **"Infinity" is a numerical parameter.** Cutting the domain at η = 5, right at the edge of the layer, overestimates the wall shear by 1.2%; at η = 10 the error is 10⁻⁹. With eta_max = 10 the RK4 convergence study appears to give order 2.1, because that truncation error hides the step-size error. At eta_max = 12 it gives 3.93 (theory 4).
+- The profile is stored in `data/blasius_profile.csv` (η, f, f', f'') as a reference for validating later solvers.
 
 **Advection**
 - Upwind is exact at C = 1. Its numerical diffusion D = (cΔx/2)(1 − C) was measured from the variance growth of a Gaussian and matches the analytical value.
@@ -103,13 +121,15 @@ cfd-fundamentals/
 │   ├── advection_1d.py      # upwind, central, Lax–Wendroff; test profiles; exact solution
 │   ├── diffusion_1d.py      # FTCS, backward Euler, Crank–Nicolson steps; solve(); Rannacher start-up
 │   ├── advection_diffusion_1d.py  # steady convection–diffusion: central, upwind, hybrid; exact solution
+│   ├── blasius.py           # Blasius boundary layer: RK4 shooting, thicknesses
 │   ├── convergence.py       # error norms, local and fitted observed order
 │   └── linalg.py            # Thomas algorithm (tridiagonal solver)
 ├── scripts/                 # one script per experiment, each writes a figure to results/
 ├── tests/
 │   ├── test_thomas.py       # Thomas vs numpy.linalg.solve
 │   └── test_order.py        # every scheme still converges at its theoretical order
-├── results/                 # figures
+├── data/                    # reference solutions (Blasius profile)
+├── results/                 # figures and tables
 └── requirements.txt
 ```
 
@@ -147,10 +167,12 @@ python -m tests.test_order
 | `implicit_stability` | FTCS / backward Euler / Crank–Nicolson accuracy and stability up to d = 50 | `results/implicit_runB.png` |
 | `peclet_study` | Steady convection–diffusion: oscillation onset of central at cell Pe = 2; central vs upwind vs hybrid profiles and errors | `results/peclet_onset.png`, `results/peclet_schemes.png`, `results/peclet_study.txt` |
 | `advdiff_order` | Observed order of central, upwind and hybrid at Pe_L = 50, N = 10 to 2560 | `results/advdiff_order.png`, `results/advdiff_order.txt` |
+| `blasius_profile` | Blasius profile by shooting: f''(0), thicknesses, checks, sensitivity to eta_max and step | `results/blasius.png`, `results/blasius.txt`, `data/blasius_profile.csv` |
 
 ---
 
 ## Next
 
-- The Blasius boundary-layer profile
+- Burgers' equation: shock formation and shock speed
+- 2D Poisson equation: Jacobi, Gauss–Seidel, SOR
 - Verification toolkit: method of manufactured solutions, Richardson extrapolation
