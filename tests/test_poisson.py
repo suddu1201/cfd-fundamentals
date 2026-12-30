@@ -8,7 +8,8 @@ import itertools
 import numpy as np
 
 from src.poisson_2d import (SIDES, make_problem, solve, solve_direct, jacobi_sweep,
-                            gauss_seidel_sweep, red_black_sweep, jacobi_spectral_radius)
+                            gauss_seidel_sweep, red_black_sweep, jacobi_spectral_radius,
+                            sor, optimal_omega)
 
 SWEEPS = {"jacobi": jacobi_sweep, "gauss_seidel": gauss_seidel_sweep,
           "red_black": red_black_sweep}
@@ -36,6 +37,13 @@ for kinds in itertools.product(["dirichlet", "neumann"], repeat=4):
         rho = jacobi_spectral_radius(p) ** (1 if name == "jacobi" else 2)
         rate = (hist[-1][1] / hist[-11][1]) ** 0.1
         assert abs(rate - rho) < 5e-3, f"{name} {kinds}: rate {rate:.4f}, theory {rho:.4f}"
+    # SOR at Young's optimal omega: same answer, fewer iterations than Gauss-Seidel
+    n_gs = hist[-1][0]
+    u, hist = solve(p, sor(optimal_omega(p)), tol=1e-11)
+    err, count = np.max(np.abs(u - ref)), count + 1
+    worst = max(worst, err)
+    assert err < 1e-8, f"sor {kinds}: |iterative - direct| = {err:.1e}"
+    assert hist[-1][0] < n_gs, f"sor {kinds}: {hist[-1][0]} iterations, Gauss-Seidel {n_gs}"
 print(f"iterative = direct and rate = theory in {count} cases, worst difference {worst:.1e}")
 
 try:

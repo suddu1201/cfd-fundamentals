@@ -8,7 +8,7 @@ Laplace's equation is the case f = 0.
 
 Iterative methods: jacobi_sweep, gauss_seidel_sweep (row by row, plain loop) and
 red_black_sweep (Gauss-Seidel in checkerboard order, vectorised). `solve` drives
-any of them; `solve_direct` gives the exact discrete solution for checking.
+any of them (sor(omega) makes an over-relaxed sweep); `solve_direct` gives the exact discrete solution for checking.
 
 The iterate is stored in a padded array P of shape (nx+3, ny+3), with one layer of
 ghost nodes around the grid: P[1:-1, 1:-1] is u.
@@ -159,20 +159,28 @@ def gauss_seidel_sweep(P, p):
     fill_ghosts(P, p)
 
 
-def red_black_sweep(P, p):
+def red_black_sweep(P, p, omega=1.0):
     """One Gauss-Seidel iteration in red-black order, in place.
 
     Nodes with i + j even (red) only touch odd (black) neighbours, so each colour
     can be updated at once with array slices. Same asymptotic convergence rate
     as the row-by-row order.
+
+    omega : relaxation factor. 1 is Gauss-Seidel; 1 < omega < 2 is SOR, which
+    moves each node past its Gauss-Seidel value, u += omega*(u_GS - u).
     """
     u = P[1:-1, 1:-1]
     for colour in (0, 1):
         for i_start in (p.i0, p.i0 + 1):
             j_start = p.j0 + (i_start + p.j0 + colour) % 2
             si, sj = slice(i_start, p.i1, 2), slice(j_start, p.j1, 2)
-            u[si, sj] = _stencil_average(P, p, si, sj)
+            u[si, sj] += omega * (_stencil_average(P, p, si, sj) - u[si, sj])
         fill_ghosts(P, p)
+
+
+def sor(omega):
+    """SOR sweep with relaxation factor omega, ready to pass to solve()."""
+    return lambda P, p: red_black_sweep(P, p, omega)
 
 
 def solve(p, sweep, tol=1e-8, max_iter=200000, u0=None, check_every=1):
@@ -241,3 +249,20 @@ def jacobi_spectral_radius(p):
     cx, cy = 1 / p.dx**2, 1 / p.dy**2
     return (cx * np.cos(angle(p.nx, "left", "right"))
             + cy * np.cos(angle(p.ny, "bottom", "top"))) / (cx + cy)
+
+
+def optimal_omega(p):
+    """Young's optimal SOR factor, 2/(1 + sqrt(1 - rho_J^2))."""
+    return 2.0 / (1.0 + np.sqrt(1.0 - jacobi_spectral_radius(p)**2))
+
+
+def sor_spectral_radius(omega, rho_j):
+    """Theoretical SOR spectral radius for Jacobi radius rho_j (Young).
+
+    Below the optimum the real root of the smoothest mode dominates; above it
+    every eigenvalue is complex with modulus omega - 1.
+    """
+    disc = (omega * rho_j)**2 - 4.0 * (omega - 1.0)
+    if disc <= 0.0:
+        return omega - 1.0
+    return (0.5 * (omega * rho_j + np.sqrt(disc)))**2
