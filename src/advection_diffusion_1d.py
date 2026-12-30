@@ -1,4 +1,6 @@
-"""Steady 1D convection-diffusion:  a phi' = alpha phi''  on [0, L].
+"""Steady 1D convection-diffusion:  a phi' = alpha phi'' + S  on [0, L].
+
+The source S(x) is optional and zero by default.
 
 Dirichlet ends phi(0) = phi0, phi(L) = phi1. The grid has N intervals,
 nodes x_i = i*dx for i = 0..N, and the N-1 interior values are unknown.
@@ -58,13 +60,14 @@ def exact_steady(x, Pe_L, L=1.0, phi0=0.0, phi1=1.0):
     return phi0 + (phi1 - phi0) * shape
 
 
-def assemble_steady(A_func, a, alpha, N, L=1.0, phi0=0.0, phi1=1.0):
+def assemble_steady(A_func, a, alpha, N, L=1.0, phi0=0.0, phi1=1.0, source=None):
     """Tridiagonal system for the N-1 interior unknowns.
 
     Returns (sub, diag, sup, rhs) in the full-length convention of
     src.linalg.thomas (sub[0] and sup[-1] unused). The boundary values are
     moved to the right-hand side: a_W*phi0 into the first row and a_E*phi1
-    into the last.
+    into the last. source : optional function S(x); each node gets S(x_i)*dx,
+    the source integrated over its cell.
     """
     dx = L / N
     F, D = a, alpha / dx
@@ -77,6 +80,8 @@ def assemble_steady(A_func, a, alpha, N, L=1.0, phi0=0.0, phi1=1.0):
     diag = np.full(n, aP)
     sup = np.full(n, -aE)
     rhs = np.zeros(n)
+    if source is not None:
+        rhs += source(np.linspace(0.0, L, N + 1)[1:-1]) * dx
     rhs[0] += aW * phi0
     rhs[-1] += aE * phi1
     sub[0] = 0.0
@@ -84,15 +89,17 @@ def assemble_steady(A_func, a, alpha, N, L=1.0, phi0=0.0, phi1=1.0):
     return sub, diag, sup, rhs
 
 
-def solve_steady(A_func, a, alpha, N, L=1.0, phi0=0.0, phi1=1.0):
+def solve_steady(A_func, a, alpha, N, L=1.0, phi0=0.0, phi1=1.0, source=None):
     """Solve the steady problem with scheme A_func on N intervals.
+
+    source : optional function S(x) on the right-hand side
 
     Returns (x, phi), both of length N+1, boundary values included.
     Uses the Thomas algorithm. For central differencing at Pe > 2 the
     matrix is not diagonally dominant; the solver has no pivoting, so the
     experiment scripts cross-check it against numpy.linalg.solve.
     """
-    sub, diag, sup, rhs = assemble_steady(A_func, a, alpha, N, L, phi0, phi1)
+    sub, diag, sup, rhs = assemble_steady(A_func, a, alpha, N, L, phi0, phi1, source)
     phi = np.empty(N + 1)
     phi[0], phi[-1] = phi0, phi1
     phi[1:-1] = thomas(sub, diag, sup, rhs)
