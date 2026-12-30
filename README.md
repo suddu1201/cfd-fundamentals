@@ -1,6 +1,6 @@
 # CFD Fundamentals: Solvers from Scratch
 
-Finite-difference solvers for the 1D linear advection, heat and steady convection–diffusion equations and the Blasius boundary layer, written from scratch in Python/NumPy. Each solver is verified against exact or reference solutions, and its stability limits are tested by experiment rather than only derived on paper.
+Finite-difference solvers for the 1D linear advection, heat and steady convection–diffusion equations, the Blasius boundary layer and Burgers' equation, written from scratch in Python/NumPy. Each solver is verified against exact or reference solutions, and its stability limits are tested by experiment rather than only derived on paper.
 
 ![Observed order of accuracy for every scheme](results/order_of_accuracy.png)
 
@@ -16,6 +16,7 @@ Finite-difference solvers for the 1D linear advection, heat and steady convectio
 | Heat equation `u_t = α u_xx` (Dirichlet) | Explicit FTCS, backward Euler, Crank–Nicolson | Stability limit d ≤ 0.5, implicit unconditional stability, accuracy vs time step |
 | Steady convection–diffusion `a φ' = α φ''`, φ(0) = 0, φ(1) = 1 | Central, first-order upwind, hybrid (Spalding) | Cell Péclet number, onset of wiggles at Pe = 2, accuracy cost of upwinding |
 | Blasius boundary layer `f''' + ½ f f'' = 0` | RK4 shooting with secant iteration | Wall shear, boundary-layer thicknesses, choice of numerical infinity |
+| Viscous Burgers `u_t + u u_x = ν u_xx` | Conservative finite volume: Godunov, MUSCL (van Leer) with SSP-RK2 | Shock formation, shock thickness, Rankine–Hugoniot speed, why conservation form matters |
 
 The implicit schemes solve a tridiagonal system at every step with a hand-written **Thomas algorithm** (O(n)), verified against `numpy.linalg.solve`.
 
@@ -88,6 +89,22 @@ A regression test (`tests/test_order.py`) re-measures the order of every scheme 
 - **"Infinity" is a numerical parameter.** Cutting the domain at η = 5, right at the edge of the layer, overestimates the wall shear by 1.2%; at η = 10 the error is 10⁻⁹. With eta_max = 10 the RK4 convergence study appears to give order 2.1, because that truncation error hides the step-size error. At eta_max = 12 it gives 3.93 (theory 4).
 - The profile is stored in `data/blasius_profile.csv` (η, f, f', f'') as a reference for validating later solvers.
 
+**Burgers' equation** (`scripts/burgers_steepening.py`, `scripts/burgers_shock_speed.py`, `scripts/burgers_order.py`)
+
+![A sine wave steepening into a shock](results/burgers_steepening.png)
+
+*u(x,0) = 0.5 + sin(2πx), ν = 0.002, N = 800. Faster fluid catches slower fluid, and the wave turns into a shock around the inviscid breaking time t = 1/(2π). The max error against the exact Cole–Hopf solution stays below 0.8%, and total momentum is conserved to 10⁻¹⁶.*
+
+![Shock thickness against viscosity](results/burgers_viscosity.png)
+
+- **Viscosity sets the shock width until the grid does.** The exact thickness is 8ν/(u_L − u_R). MUSCL is within 1% of it with 8 cells across the shock and 6% with 4 cells. For a shock thinner than one cell the thickness stays near 1.6–1.8 cells however small ν is: a captured shock, not a resolved one. Godunov's numerical viscosity makes it thicker still.
+
+![Shock speed: conservative vs non-conservative](results/burgers_shock_speed.png)
+
+- **Shock speed.** For four (u_L, u_R) pairs at ν = 0.005 the measured speed matches Rankine–Hugoniot, s = (u_L + u_R)/2, to 1.2 × 10⁻⁵ or better (2.2 × 10⁻⁴ at ν = 0).
+- **Why conservation form matters.** Upwinding `u u_x` directly gives a clean, monotone shock that moves at 0.557 instead of 0.700, a 20% error that does not shrink from N = 200 to 1600. With u_R = 0 that shock does not move at all.
+- Observed order on a resolved viscous shock: Godunov 0.97 (theory 1), MUSCL 2.05 (theory 2).
+
 **Advection**
 - Upwind is exact at C = 1. Its numerical diffusion D = (cΔx/2)(1 − C) was measured from the variance growth of a Gaussian and matches the analytical value.
 - Lax–Wendroff is second order but dispersive: the square wave develops over/undershoots (min < 0, max > 1). Upwind stays monotone.
@@ -122,6 +139,7 @@ cfd-fundamentals/
 │   ├── diffusion_1d.py      # FTCS, backward Euler, Crank–Nicolson steps; solve(); Rannacher start-up
 │   ├── advection_diffusion_1d.py  # steady convection–diffusion: central, upwind, hybrid; exact solution
 │   ├── blasius.py           # Blasius boundary layer: RK4 shooting, thicknesses
+│   ├── burgers_1d.py        # viscous Burgers: Godunov, MUSCL; Cole–Hopf and travelling-shock solutions
 │   ├── convergence.py       # error norms, local and fitted observed order
 │   └── linalg.py            # Thomas algorithm (tridiagonal solver)
 ├── scripts/                 # one script per experiment, each writes a figure to results/
@@ -168,11 +186,13 @@ python -m tests.test_order
 | `peclet_study` | Steady convection–diffusion: oscillation onset of central at cell Pe = 2; central vs upwind vs hybrid profiles and errors | `results/peclet_onset.png`, `results/peclet_schemes.png`, `results/peclet_study.txt` |
 | `advdiff_order` | Observed order of central, upwind and hybrid at Pe_L = 50, N = 10 to 2560 | `results/advdiff_order.png`, `results/advdiff_order.txt` |
 | `blasius_profile` | Blasius profile by shooting: f''(0), thicknesses, checks, sensitivity to eta_max and step | `results/blasius.png`, `results/blasius.txt`, `data/blasius_profile.csv` |
+| `burgers_steepening` | Sine wave steepening into a shock vs Cole–Hopf; shock thickness vs viscosity | `results/burgers_steepening.png`, `results/burgers_viscosity.png`, `results/burgers_steepening.txt` |
+| `burgers_shock_speed` | Shock speed vs Rankine–Hugoniot; conservative vs non-conservative scheme | `results/burgers_shock_speed.png`, `results/burgers_shock_speed.txt` |
+| `burgers_order` | Observed order of Godunov and MUSCL on a viscous shock | `results/burgers_order.png`, `results/burgers_order.txt` |
 
 ---
 
 ## Next
 
-- Burgers' equation: shock formation and shock speed
 - 2D Poisson equation: Jacobi, Gauss–Seidel, SOR
 - Verification toolkit: method of manufactured solutions, Richardson extrapolation
