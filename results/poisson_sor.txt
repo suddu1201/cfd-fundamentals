@@ -9,7 +9,7 @@ Iterations to reduce the residual by 1e-06 (square duct, start from u = 0)
     32  0.000 0.073615      5.1e-09    2825   1449   100       1.8215     1.8322          88
     64  0.000 0.073657      2.4e-09   11302   5795   208       1.9065     1.9083         157
    128  0.000 0.073668      1.3e-09   45193  23172   430       1.9521     1.9550         367
-  centre velocity at N = 128: 0.0736678  (series solution 0.0736713)
+  centre velocity at N = 128: 0.0736678  (series solution 0.07367135)
   fitted exponents (3 finest): Jacobi 2.00, GS 2.00, SOR 1.05
 
 The same smooth error, mode (4, 4), seen by Gauss-Seidel on coarser grids (theory)

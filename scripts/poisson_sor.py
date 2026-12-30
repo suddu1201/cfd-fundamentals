@@ -1,7 +1,7 @@
 """SOR: the optimal omega, and how iteration counts grow with the grid.
 
 Test problem: laminar flow in a square duct, u_xx + u_yy = -1 with u = 0 on the
-walls. Known centre velocity 0.0736713.
+walls. Known centre velocity 0.07367135.
 
   1. Spectral radius of the SOR iteration matrix, computed numerically (N = 16) and
      minimised over omega, against Young's theory.
@@ -25,7 +25,7 @@ from src.poisson_2d import (make_problem, solve, solve_direct, fill_ghosts, jaco
                             sor_spectral_radius)
 from src.convergence import linf_norm, fitted_order
 
-U_CENTRE = 0.0736713          # series solution, square duct
+U_CENTRE = 0.07367135          # series solution, square duct
 TOL = 1e-6
 lines_out = []
 
