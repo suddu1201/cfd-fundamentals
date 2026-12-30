@@ -25,6 +25,8 @@ The implicit schemes solve a tridiagonal system at every step with a hand-writte
 
 ## Key results
 
+The solvers are checked with manufactured solutions, Richardson extrapolation and the grid convergence index. The full account is in the [verification report](docs/verification_report.md).
+
 **Order of accuracy** (`scripts/order_of_accuracy.py`, full table in `results/order_of_accuracy.txt`)
 
 | Case | Theory | Observed |
@@ -141,6 +143,19 @@ A regression test (`tests/test_order.py`) re-measures the order of every scheme 
 - **Why N².** The slowest mode shrinks by cos(π/N) ≈ 1 − π²/(2N²) per iteration, so the count grows like N². With N² unknowns the total work is about N⁴ for Jacobi and Gauss–Seidel and N³ for SOR.
 - **Why this motivates multigrid.** Gauss–Seidel removes error that is rough *on its grid* in a few sweeps, but smooth error barely moves. "Smooth" is relative to the grid, though: a mode with 4 half-waves needs about 238 sweeps for a 10× reduction at N = 128, 59 at N = 64, 15 at N = 32 and 3 at N = 16. So smooth on the fine grid, pass the remaining error to a coarser grid where it looks rough and sweeps are cheap, and repeat. Each scale is removed on the grid where that is easy, the number of cycles no longer depends on N, and total work is proportional to the number of unknowns.
 
+**Verification toolkit** (`scripts/mms_order.py`, `scripts/grid_convergence.py`; [report](docs/verification_report.md))
+
+![Manufactured-solution orders and seeded faults](results/mms_order.png)
+
+- **Manufactured solutions:** 2D Poisson with Dirichlet and non-zero Neumann sides converges at order 2.03 (L2) and 2.00 (max norm). Convection–diffusion with a source gives 2.00 (central, hybrid) and 1.00 (upwind) for flow in both directions.
+- **Seeded faults are caught by the order, not by the size of the error.** Evaluating the Neumann flux half a cell off drops the order to 0.91, although on the coarsest grid that run has a *smaller* error than the correct code. A 1% source error, or stopping the iterations at a residual of 10⁻³, stops convergence altogether.
+
+![Richardson extrapolation and GCI](results/grid_convergence.png)
+
+- **Richardson and GCI:** the GCI band contains the true error in all 18 manufactured cases, and extrapolation cuts the error in u at the centre from 3.2 × 10⁻⁶ to 2.6 × 10⁻⁹.
+- **Blind test, laminar flow in a square duct:** predicted flow rate 0.035116 ± 0.000035, series solution 0.035144.
+- **It needs resolved grids.** With a boundary layer thinner than a cell, coarse grids give no estimate at all or a useless one (observed order 0.002).
+
 **Advection**
 - Upwind is exact at C = 1. Its numerical diffusion D = (cΔx/2)(1 − C) was measured from the variance growth of a Gaussian and matches the analytical value.
 - Lax–Wendroff is second order but dispersive: the square wave develops over/undershoots (min < 0, max > 1). Upwind stays monotone.
@@ -177,14 +192,17 @@ cfd-fundamentals/
 │   ├── blasius.py           # Blasius boundary layer: RK4 shooting, thicknesses
 │   ├── burgers_1d.py        # viscous Burgers: Godunov, MUSCL; Cole–Hopf and travelling-shock solutions
 │   ├── poisson_2d.py        # 2D Poisson: 5-point stencil, Dirichlet/Neumann, Jacobi, Gauss–Seidel, SOR
-│   ├── convergence.py       # error norms, local and fitted observed order
+│   ├── mms.py               # manufactured solutions and their sources
+│   ├── convergence.py       # error norms, observed order, Richardson extrapolation, GCI
 │   └── linalg.py            # Thomas algorithm (tridiagonal solver)
 ├── scripts/                 # one script per experiment, each writes a figure to results/
 ├── tests/
+│   ├── test_mms.py          # manufactured sources, Richardson and GCI helpers
 │   ├── test_poisson.py      # iterative = direct solve, convergence rate = theory
 │   ├── test_thomas.py       # Thomas vs numpy.linalg.solve
 │   └── test_order.py        # every scheme still converges at its theoretical order
 ├── data/                    # reference solutions (Blasius profile)
+├── docs/                    # verification report
 ├── results/                 # figures and tables
 └── requirements.txt
 ```
@@ -210,6 +228,7 @@ python -m scripts.implicit_stability
 python -m tests.test_thomas
 python -m tests.test_order
 python -m tests.test_poisson
+python -m tests.test_mms
 ```
 
 | Script | What it shows | Output |
@@ -231,9 +250,11 @@ python -m tests.test_poisson
 | `poisson_laplace` | Laplace with Dirichlet + Neumann sides: iteration vs discretisation error, order of the stencil | `results/poisson_laplace.png`, `results/poisson_laplace.txt` |
 | `poisson_error_modes` | Error field over iterations; cost of removing each error mode | `results/poisson_error_fields.png`, `results/poisson_error_modes.png`, `results/poisson_error_modes.txt` |
 | `poisson_sor` | Optimal SOR ω vs theory; iterations vs N for Jacobi, Gauss–Seidel and SOR | `results/poisson_sor.png`, `results/poisson_sor.txt` |
+| `mms_order` | Manufactured solutions for 2D Poisson and 1D convection–diffusion; seeded faults | `results/mms_order.png`, `results/mms_order.txt` |
+| `grid_convergence` | Richardson extrapolation and GCI against known answers; square-duct prediction; where it fails | `results/grid_convergence.png`, `results/grid_convergence.txt` |
 
 ---
 
 ## Next
 
-- Verification toolkit: method of manufactured solutions, Richardson extrapolation
+- 2D lid-driven cavity, validated against Ghia et al. (1982)
