@@ -1,0 +1,30 @@
+2D Poisson, u = sin(2x + 0.5) e^y + x^2 y, Dirichlet left/bottom, Neumann right/top
+SOR to relative residual 1e-11
+    ny n_iter    min u    max u   L2 error  local p Linf error  local p
+     8     88  -0.3508   3.0642  1.015e-02           2.562e-02 
+    16    175  -0.3508   3.0656  2.311e-03    2.136  6.402e-03    2.000
+    32    347  -0.3508   3.0698  5.497e-04    2.072  1.600e-03    2.000
+    64    685  -0.3508   3.0699  1.339e-04    2.037  4.002e-04    1.999
+   128   1352  -0.3508   3.0699  3.305e-05    2.019  1.001e-04    2.000
+  fitted p (3 finest): L2 2.028, Linf 2.000  (theory 2)
+
+1D convection-diffusion, phi = 1 + sin(3x) + x^2, |a| = 1, alpha = 0.02 (steady: one solve per grid)
+  central  a = +1  min/max phi 1.0000/2.3543  L2 errors 4.17e-04 1.04e-04 2.61e-05 6.51e-06 1.63e-06 4.07e-07
+                   local p 2.000 2.000 2.000 2.000 2.000  fitted (3 finest) 2.000  (theory 2)
+  central  a = -1  min/max phi 1.0000/2.3543  L2 errors 3.42e-04 8.55e-05 2.14e-05 5.34e-06 1.34e-06 3.34e-07
+                   local p 2.000 2.000 2.000 2.000 2.000  fitted (3 finest) 2.000  (theory 2)
+  upwind   a = +1  min/max phi 1.0000/2.3533  L2 errors 2.33e-02 1.18e-02 5.91e-03 2.96e-03 1.48e-03 7.41e-04
+                   local p 0.989 0.994 0.997 0.998 0.999  fitted (3 finest) 0.999  (theory 1)
+  upwind   a = -1  min/max phi 1.0000/2.3540  L2 errors 2.52e-02 1.27e-02 6.37e-03 3.19e-03 1.60e-03 7.99e-04
+                   local p 0.989 0.994 0.997 0.998 0.999  fitted (3 finest) 0.999  (theory 1)
+  hybrid   a = +1  min/max phi 1.0000/2.3543  L2 errors 4.17e-04 1.04e-04 2.61e-05 6.51e-06 1.63e-06 4.07e-07
+                   local p 2.000 2.000 2.000 2.000 2.000  fitted (3 finest) 2.000  (theory 2)
+  hybrid   a = -1  min/max phi 1.0000/2.3543  L2 errors 3.42e-04 8.55e-05 2.14e-05 5.34e-06 1.34e-06 3.34e-07
+                   local p 2.000 2.000 2.000 2.000 2.000  fitted (3 finest) 2.000  (theory 2)
+
+Deliberate faults in the Poisson run (L2 error)
+  case                                        ny=8     ny=16     ny=32     ny=64    ny=128  fitted p (3 finest)
+  correct code                            1.02e-02  2.31e-03  5.50e-04  1.34e-04  3.31e-05  2.03
+  Neumann flux half a cell off            5.81e-03  4.42e-03  2.69e-03  1.46e-03  7.59e-04  0.91
+  source 1% too large                     9.35e-03  4.81e-03  5.01e-03  5.12e-03  5.14e-03  -0.02
+  stopped at relative residual 1e-3       1.09e-02  3.16e-03  1.86e-03  2.03e-03  2.71e-03  -0.27

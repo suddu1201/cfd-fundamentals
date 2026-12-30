@@ -16,6 +16,7 @@ from scripts.advdiff_order import advdiff_error
 from scripts.blasius_profile import wall_shear_error
 from scripts.burgers_order import burgers_error
 from scripts.poisson_laplace import laplace_error
+from scripts.mms_order import mms_convdiff_error, mms_poisson_error
 
 cases = [
     ("upwind", lambda n: advection_error(upwind_advection, n), [80, 160, 320], 1),
@@ -35,6 +36,12 @@ cases = [
     ("burgers_muscl", lambda n: burgers_error("muscl", n), [100, 200, 400], 2),
     # 2D Laplace with Dirichlet and Neumann sides
     ("poisson_5point", laplace_error, [16, 32, 64], 2),
+    # manufactured solutions; a = -1 runs the other upwind branch
+    ("mms_poisson", mms_poisson_error, [16, 32, 64], 2),
+    ("mms_central", lambda n: mms_convdiff_error(A_central, n), [100, 200, 400], 2),
+    ("mms_upwind", lambda n: mms_convdiff_error(A_upwind, n), [100, 200, 400], 1),
+    ("mms_upwind_rev", lambda n: mms_convdiff_error(A_upwind, n, -1.0), [100, 200, 400], 1),
+    ("mms_hybrid_rev", lambda n: mms_convdiff_error(A_hybrid, n, -1.0), [100, 200, 400], 2),
 ]
 
 failed = 0
